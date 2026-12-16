@@ -1,8 +1,43 @@
 # Emberloom
 
-An original browser game in the flying-carpet genre, with a cinematic look: physically based materials, a custom sunset sky with image-based lighting, reflective water, soft shadows, bloom, filmic tone mapping, lens flare and color grading. Ride a woven rug over low-poly sunset islands, burn down crystal wraiths and hilltop watch-eyes, and gather lumen seeds to raise your spire through five tiers.
+An original browser game in the flying-carpet genre, with a cinematic look: physically based materials, a custom sky with image-based lighting, reflective water, soft shadows, bloom, filmic tone mapping, lens flare and colour grading.
 
 **Play:** https://castone1990-hue.github.io/carpet-ride/
+
+## How it plays
+
+- **Claim seeds.** Fly through a glowing lumen seed to claim it. A moth leaves your spire, picks it up and carries it home. Every 10 seeds delivered raises your spire one tier.
+- **Rival weavers.** Saffra, Corvin and Ilka have spires of their own. They race you for seeds, shoot at you, raid your spire and cast swarms once they're strong. Knock them out of the sky and they return to their spire after a while.
+- **Steal.** Shoot down a rival's moth and the seed it carries drops free. Fly through a seed a rival has claimed and it becomes yours.
+- **Sieges.** Every spire has health. Damage costs it tiers and spills seeds. A tier-0 spire can fall for good, which knocks a rival out, or loses you the isle if it's yours.
+- **Spell scrolls.** Each tier you gain unlocks the next spell, and unlocks carry across isles.
+- **Living land.** Bolts scorch small craters, Rise lifts hills and crushes turrets and golems, and Sunder blasts deep craters.
+
+| Key | Spell | What it does |
+| --- | --- | --- |
+| 1 | Gust | Blast nearby foes, clear incoming shots, claim seeds around you |
+| 2 | Shield | Seven seconds of protection |
+| 3 | Ember swarm | Six homing embers |
+| 4 | Rise | Raise a hill where you aim; crushes turrets and golems |
+| 5 | Chain lightning | Arcs between up to five enemies |
+| 6 | Blink | Jump forward |
+| 7 | Sunder | Blast a crater; hurts everything there, spires included |
+| 8 | Guardian | An ember hawk fights at your side for 30 seconds |
+
+**Foes:** crystal wraiths (some besiege spires), hilltop watch-eyes, diving sky-eels, golems that walk to spires and smash them, and the Ashen Wraith boss.
+
+## Campaign
+
+| Isle | Goal | Rivals |
+| --- | --- | --- |
+| 1. Ember Shallows | Reach tier 3 | 1 |
+| 2. Greenwake | Reach tier 4 before any rival | 2 |
+| 3. Duskfen | Topple both rival spires | 2 |
+| 4. Cinder Steppe | Slay the Ashen Wraith | 1 |
+| 5. Frostloom | Reach tier 5 | 3 |
+| 6. Night Weave | Topple every rival and slay the Ashen Wraith | 3 |
+
+Claiming an isle unlocks the next. Progress and spells are saved in your browser.
 
 ## Controls
 
@@ -10,12 +45,15 @@ An original browser game in the flying-carpet genre, with a cinematic look: phys
 | --- | --- |
 | Mouse | steer and climb (click the game to capture the mouse) |
 | Click / Space | ember bolt |
-| Right click / F | gust: blast nearby foes, pull in seeds |
+| Right click / F | cast the chosen spell |
+| 1–8, Q / E, mouse wheel | choose a spell |
 | W / S | faster / slower |
 | A / D | slide sideways |
 | Shift | boost (uses mana) |
-| P | pause |
+| P | pause and isle select |
 | G | cycle graphics quality |
+
+Your spire heals you and refills mana when you fly close.
 
 ## Graphics quality
 
