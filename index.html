@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emberloom</title>
+<meta name="claude:search" content="Emberloom is a 3D flying game played in the browser: you ride a woven flying rug low over sunset islands, shoot ember bolts at floating crystal wraiths and hilltop turrets, and gather glowing lumen seeds to raise your spire. It has low-poly terrain, a chase camera, a minimap and mouse, keyboard or touch controls. An original game in the flying-carpet action genre.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--dusk:#2a1d3f;--ember:#ff8a4c;--lumen:#4fe3d2;--ink:#fff4e8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--dusk);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;inset:0;pointer-events:none}
+.bars{position:absolute;left:16px;top:16px;width:min(260px,46vw);display:grid;gap:8px}
+.bar{height:12px;border-radius:6px;background:#0008;overflow:hidden;box-shadow:0 0 0 1px #fff3}
+.bar i{display:block;height:100%;width:100%;transition:width .15s}
+#hpb{background:linear-gradient(90deg,#ff5a5a,#ffb36b)}
+#mpb{background:linear-gradient(90deg,#3aa8ff,var(--lumen))}
+.lbl{font-size:13px;opacity:.85;text-shadow:0 1px 2px #000}
+#tier{font:20px/1.2 Marcellus,serif;text-shadow:0 1px 3px #000}
+#map{position:absolute;right:16px;top:16px;width:150px;height:150px;border-radius:50%;box-shadow:0 0 0 2px #fff6,0 4px 18px #0008}
+#cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:2px solid #fff9;border-radius:50%}
+#cross::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:var(--ember);border-radius:50%}
+#msg{position:absolute;left:0;right:0;top:22%;text-align:center;font:28px/1.2 Marcellus,serif;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .4s}
+#flash{position:absolute;inset:0;background:radial-gradient(transparent 40%,#ff2a2a88);opacity:0;transition:opacity .25s}
+.over{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:linear-gradient(180deg,#2a1d3fcc,#7a3a4fcc 60%,#ff8a4c99)}
+.card{max-width:560px;text-align:center}
+.card h1{font:clamp(40px,9vw,64px)/1.05 Marcellus,serif;margin:0 0 8px;color:#ffe2c4;text-shadow:0 3px 20px #ff8a4c}
+.card p{margin:0 auto 18px;max-width:46ch}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left;width:fit-content;margin:0 auto 22px;font-size:15px}
+.keys b{color:var(--lumen);font-weight:700}
+button{font:700 17px "Nunito Sans",sans-serif;min-height:48px;padding:0 28px;border:0;border-radius:24px;background:var(--ember);color:#2a1d3f;cursor:pointer;box-shadow:0 4px 18px #ff8a4c66}
+button:focus-visible{outline:3px solid var(--lumen);outline-offset:3px}
+.hide{display:none!important}
+#touch{position:fixed;inset:0;pointer-events:none}
+#stick{position:absolute;left:24px;bottom:24px;width:130px;height:130px;border-radius:50%;background:#0004;box-shadow:0 0 0 2px #fff4;pointer-events:auto}
+#nub{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fff5}
+.tb{position:absolute;right:20px;width:72px;height:72px;border-radius:50%;padding:0;pointer-events:auto;font-size:14px}
+#tBolt{bottom:110px}#tGust{bottom:24px;right:104px;background:var(--lumen)}#tBoost{bottom:24px}
+small.note{display:block;margin-top:14px;opacity:.7;font-size:13px}
+@media(max-width:600px){#map{width:104px;height:104px}#msg{font-size:22px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud">
+  <div class="bars">
+    <div id="tier">Spire tier 0 of 5</div>
+    <div class="lbl" id="seedl">Lumen seeds 0 / 10</div>
+    <div class="bar"><i id="hpb"></i></div>
+    <div class="bar"><i id="mpb"></i></div>
+  </div>
+  <canvas id="map" width="150" height="150"></canvas>
+  <div id="cross"></div>
+  <div id="msg"></div>
+  <div id="flash"></div>
+</div>
+<div id="touch" class="hide">
+  <div id="stick"><div id="nub"></div></div>
+  <button class="tb" id="tBolt">Bolt</button>
+  <button class="tb" id="tGust">Gust</button>
+  <button class="tb" id="tBoost">Boost</button>
+</div>
+<div class="over" id="start">
+  <div class="card">
+    <h1>Emberloom</h1>
+    <p>Ride your woven rug over the dusk isles. Gather glowing lumen seeds, burn down the crystal wraiths that guard them, and raise your spire to its fifth tier.</p>
+    <div class="keys">
+      <b>Mouse</b><span>steer and climb</span>
+      <b>Click / Space</b><span>ember bolt</span>
+      <b>Right click / F</b><span>gust: blast nearby foes, pull in seeds</span>
+      <b>W / S</b><span>faster, slower</span>
+      <b>A / D</b><span>slide sideways</span>
+      <b>Shift</b><span>boost (uses mana)</span>
+      <b>P</b><span>pause</span>
+    </div>
+    <button id="go">Take flight</button>
+    <small class="note">Fly back to your spire to mend and refill mana.</small>
+  </div>
+</div>
+<div class="over hide" id="end">
+  <div class="card">
+    <h1 id="endT">The spire stands</h1>
+    <p id="endP">All five tiers glow across the isles.</p>
+    <button id="again">Fly again</button>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const T=THREE, $=id=>document.getElementById(id);
+const SIZE=2400,HALF=SIZE/2,SEG=180,TIERS=5,PER=10;
+const isTouch=matchMedia('(pointer:coarse)').matches;
+
+/* ---------- noise + terrain height ---------- */
+function hash(x,y){let h=(Math.imul(x,374761393)+Math.imul(y,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+function vn(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+  const a=hash(xi,yi),b=hash(xi+1,yi),c=hash(xi,yi+1),d=hash(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function fbm(x,y){let s=0,a=1,f=1,n=0;for(let i=0;i<5;i++){s+=a*vn(x*f+i*17,y*f-i*31);n+=a;a*=.5;f*=2.03}return s/n}
+function H(x,z){const d=Math.hypot(x,z)/HALF,m=Math.max(0,1-d*d*1.15);
+  const n=fbm(x*.0028+50,z*.0028+50),r=1-Math.abs(fbm(x*.006+9,z*.006)*2-1);
+  return ((n-.45)*280+r*r*55-12)*m-(1-m)*30}
+const GY=(x,z)=>Math.max(H(x,z),0);
+
+/* ---------- renderer / scene ---------- */
+const cv=$('c'),R=new T.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new T.Scene();S.fog=new T.Fog(0xe9927a,250,1350);
+const cam=new T.PerspectiveCamera(70,1,.5,4000);
+function size(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+
+const sky=new T.Mesh(new T.SphereGeometry(2500,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,
+  vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec3 p;void main(){float h=p.y;vec3 lo=vec3(1.,.62,.45),mid=vec3(.93,.45,.47),hi=vec3(.17,.12,.3);vec3 c=h<.15?mix(lo,mid,smoothstep(-.1,.15,h)):mix(mid,hi,smoothstep(.15,.7,h));gl_FragColor=vec4(c,1.);}'}));
+S.add(sky);
+const sunDir=new T.Vector3(-.7,.18,-.6).normalize();
+const sun=new T.Mesh(new T.CircleGeometry(90,32),new T.MeshBasicMaterial({color:0xfff0c0,fog:false}));
+S.add(sun);
+S.add(new T.HemisphereLight(0xffd6b0,0x4b3a66,.75));
+const dl=new T.DirectionalLight(0xffc49a,.95);dl.position.copy(sunDir).multiplyScalar(500);S.add(dl);
+
+/* terrain */
+const tg=new T.PlaneGeometry(SIZE,SIZE,SEG,SEG);tg.rotateX(-Math.PI/2);
+{const p=tg.attributes.position,col=[],c=new T.Color();
+ const pal=[[2,0xf0d29a],[40,0x86a85c],[85,0xa8935a],[130,0x8c7063],[999,0xf3e7dc]];
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=H(x,z);p.setY(i,h);
+  if(h<-1)c.set(0xc7a873);else c.set(pal.find(q=>h<q[0])[1]);
+  const sl=Math.min(1,Math.abs(H(x+6,z)-h)/9+Math.abs(H(x,z+6)-h)/9);c.lerp(new T.Color(0x6d5552),sl*.45);
+  const j=.92+hash(i,7)*.16;col.push(c.r*j,c.g*j,c.b*j)}
+ tg.setAttribute('color',new T.Float32BufferAttribute(col,3));tg.computeVertexNormals()}
+S.add(new T.Mesh(tg,new T.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0})));
+const water=new T.Mesh(new T.PlaneGeometry(9000,9000),new T.MeshPhongMaterial({color:0x2a8c99,transparent:true,opacity:.82,shininess:80,specular:0xffc8a0}));
+water.rotation.x=-Math.PI/2;S.add(water);
+
+/* scattered palms + rocks */
+{const trunk=new T.CylinderGeometry(.5,.8,10,5);trunk.translate(0,5,0);
+ const crown=new T.ConeGeometry(4.5,4,6);crown.translate(0,11,0);
+ const n=520,tm=new T.InstancedMesh(trunk,new T.MeshPhongMaterial({color:0x7a5236,flatShading:true}),n),
+  cm=new T.InstancedMesh(crown,new T.MeshPhongMaterial({color:0x3f7a46,flatShading:true}),n);
+ const o=new T.Object3D();let k=0;
+ for(let t=0;t<6000&&k<n;t++){const x=(hash(t,1)-.5)*SIZE*.9,z=(hash(t,2)-.5)*SIZE*.9,h=H(x,z);
+  if(h<4||h>60)continue;o.position.set(x,h-.5,z);o.rotation.set((hash(t,3)-.5)*.3,hash(t,4)*6,0);o.scale.setScalar(.7+hash(t,5)*.8);o.updateMatrix();
+  tm.setMatrixAt(k,o.matrix);cm.setMatrixAt(k,o.matrix);k++}
+ tm.count=cm.count=k;S.add(tm,cm)}
+
+/* ---------- rug + rider ---------- */
+function rugTex(){const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');
+  g.fillStyle='#8e1f2c';g.fillRect(0,0,128,256);g.strokeStyle='#e7b75a';g.lineWidth=8;g.strokeRect(6,6,116,244);
+  g.fillStyle='#21576b';g.fillRect(18,18,92,220);g.fillStyle='#e7b75a';
+  for(let y=0;y<5;y++){const cy=40+y*44;g.beginPath();g.moveTo(64,cy-18);g.lineTo(88,cy);g.lineTo(64,cy+18);g.lineTo(40,cy);g.fill()}
+  g.fillStyle='#8e1f2c';for(let y=0;y<5;y++){g.fillRect(58,34+y*44,12,12)}
+  g.fillStyle='#f4e2bf';for(let x=10;x<120;x+=8){g.fillRect(x,0,3,5);g.fillRect(x,251,3,5)}
+  const t=new T.CanvasTexture(c);t.anisotropy=4;return t}
+const player=new T.Group();S.add(player);
+const rugG=new T.PlaneGeometry(6,10,6,12);rugG.rotateX(-Math.PI/2);
+const rugBase=rugG.attributes.position.array.slice();
+const rug=new T.Mesh(rugG,new T.MeshLambertMaterial({map:rugTex(),side:T.DoubleSide}));player.add(rug);
+{const cloak=new T.Mesh(new T.ConeGeometry(1.4,3.2,7),new T.MeshPhongMaterial({color:0x2fbfb0,flatShading:true}));cloak.position.set(0,1.7,1);
+ const head=new T.Mesh(new T.SphereGeometry(.75,10,8),new T.MeshPhongMaterial({color:0xd99a6c}));head.position.set(0,3.7,1);
+ const hood=new T.Mesh(new T.ConeGeometry(.95,1.4,7),new T.MeshPhongMaterial({color:0xff8a4c,flatShading:true}));hood.position.set(0,4.5,1.1);
+ player.add(cloak,head,hood)}
+
+/* ---------- shared bits ---------- */
+const gSeed=new T.IcosahedronGeometry(1.6,0),mSeed=new T.MeshBasicMaterial({color:0x8ffff0});
+const gHalo=new T.SphereGeometry(3.4,10,8),mHalo=new T.MeshBasicMaterial({color:0x4fe3d2,transparent:true,opacity:.25,blending:T.AdditiveBlending,depthWrite:false});
+const gBolt=new T.SphereGeometry(1.2,8,6),mBolt=new T.MeshBasicMaterial({color:0xffb060});
+const gOrb=new T.SphereGeometry(1.6,8,6),mOrb=new T.MeshBasicMaterial({color:0xd86bff});
+const gBit=new T.BoxGeometry(1,1,1);
+const mBits={e:new T.MeshBasicMaterial({color:0xffa050}),v:new T.MeshBasicMaterial({color:0xc27bff}),l:new T.MeshBasicMaterial({color:0x8ffff0})};
+
+/* ---------- game state ---------- */
+let spireP=new T.Vector3();
+{let best=null;for(let t=0;t<3000;t++){const a=hash(t,11)*6.28,r=hash(t,12)*300,x=Math.cos(a)*r,z=Math.sin(a)*r,h=H(x,z);if(h>12&&h<40){best=[x,h,z];break}}
+ if(!best)best=[0,Math.max(H(0,0),2),0];spireP.set(best[0],best[1],best[2])}
+const spire=new T.Group();spire.position.copy(spireP);S.add(spire);
+const crystal=new T.Mesh(new T.OctahedronGeometry(5),new T.MeshBasicMaterial({color:0x8ffff0}));spire.add(crystal);
+const st={tier:0,seeds:0,hp:100,mana:100,speed:50,yaw:0,pitch:0,run:false,over:false};
+const P=new T.Vector3(),vel=new T.Vector3();
+let seeds=[],foes=[],bolts=[],orbs=[],bits=[],rings=[];
+
+function buildSpire(){for(let i=spire.children.length-1;i>=0;i--)if(spire.children[i]!==crystal)spire.remove(spire.children[i]);
+  const stone=new T.MeshPhongMaterial({color:0xe9d2b4,flatShading:true}),band=new T.MeshBasicMaterial({color:0x4fe3d2});
+  let y=0;for(let i=0;i<=st.tier;i++){const r=11-i*1.5,h=14;const c=new T.Mesh(new T.CylinderGeometry(r*.85,r,h,8),stone);c.position.y=y+h/2;spire.add(c);
+    if(i<st.tier){const b=new T.Mesh(new T.CylinderGeometry(r*.88,r*.88,1.4,8),band);b.position.y=y+h-1.5;spire.add(b)}y+=h}
+  crystal.position.y=y+7}
+function spireTop(){return spireP.clone().add(new T.Vector3(0,crystal.position.y,0))}
+
+function addSeed(x,z,y){const m=new T.Mesh(gSeed,mSeed),h=new T.Mesh(gHalo,mHalo);m.add(h);m.position.set(x,y??GY(x,z)+4,z);S.add(m);seeds.push({m,ph:Math.random()*6})}
+function landPoint(minD){for(let t=0;t<200;t++){const x=(Math.random()-.5)*SIZE*.8,z=(Math.random()-.5)*SIZE*.8;if(H(x,z)>3&&Math.hypot(x-spireP.x,z-spireP.z)>minD)return[x,z]}return[300,300]}
+function wraith(){const [x,z]=landPoint(350),g=new T.Group();
+  const body=new T.Mesh(new T.OctahedronGeometry(5,0),new T.MeshPhongMaterial({color:0x5b2a8a,emissive:0x3a1060,flatShading:true,shininess:90}));
+  const wire=new T.Mesh(new T.OctahedronGeometry(6.5,0),new T.MeshBasicMaterial({color:0xd86bff,wireframe:true}));g.add(body,wire);
+  g.position.set(x,GY(x,z)+40,z);S.add(g);foes.push({k:'w',g,hp:3,cd:2+Math.random()*2,wt:new T.Vector3(x,0,z),body})}
+function turret(x,z){const g=new T.Group(),h=H(x,z);
+  const base=new T.Mesh(new T.CylinderGeometry(3,5,10,6),new T.MeshPhongMaterial({color:0x4a3550,flatShading:true}));base.position.y=5;
+  const eye=new T.Mesh(new T.DodecahedronGeometry(3.4),new T.MeshPhongMaterial({color:0xff4f6a,emissive:0x801028,flatShading:true}));eye.position.y=12;
+  g.add(base,eye);g.position.set(x,h,z);S.add(g);foes.push({k:'t',g,hp:5,cd:2+Math.random()*2,eye})}
+
+function reset(d){
+  [...seeds.map(s=>s.m),...foes.map(f=>f.g),...bolts.map(b=>b.m),...orbs.map(o=>o.m),...bits.map(b=>b.m),...rings.map(r=>r.m)].forEach(m=>S.remove(m));
+  seeds=[];foes=[];bolts=[];orbs=[];bits=[];rings=[];
+  Object.assign(st,{tier:d.tier|0,seeds:d.seeds|0,hp:d.hp??100,mana:d.mana??100,speed:50,yaw:0,pitch:0,over:false});
+  buildSpire();
+  for(let i=0;i<45;i++){const [x,z]=landPoint(60);addSeed(x,z)}
+  let tc=0;for(let t=0;t<4000&&tc<7;t++){const x=(hash(t,21)-.5)*SIZE*.8,z=(hash(t,22)-.5)*SIZE*.8;
+    if(H(x,z)>75&&Math.hypot(x-spireP.x,z-spireP.z)>300&&foes.every(f=>f.g.position.distanceTo(new T.Vector3(x,f.g.position.y,z))>200)){turret(x,z);tc++}}
+  for(let i=0;i<4;i++)wraith();
+  P.copy(spireP).add(new T.Vector3(0,60,60));st.yaw=0;
+  drawHud()}
+
+/* ---------- audio ---------- */
+let AC=null;
+function sfx(f,d,type='sine',to=f*.5,v=.15){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+d);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
+
+/* ---------- effects ---------- */
+function burst(p,k,n=14,sp=30){for(let i=0;i<n;i++){const m=new T.Mesh(gBit,mBits[k]);m.position.copy(p);m.scale.setScalar(1+Math.random()*1.5);S.add(m);
+  bits.push({m,v:new T.Vector3(Math.random()-.5,Math.random()-.3,Math.random()-.5).multiplyScalar(sp*2),life:.6+Math.random()*.5})}}
+function ring(p,col,max){const m=new T.Mesh(new T.TorusGeometry(1,.6,6,32),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.8}));m.position.copy(p);m.rotation.x=Math.PI/2;S.add(m);rings.push({m,t:0,max})}
+let msgT=0;function say(s){const e=$('msg');e.textContent=s;e.style.opacity=1;msgT=2.5}
+function hurt(n){st.hp-=n;$('flash').style.opacity=1;setTimeout(()=>$('flash').style.opacity=0,120);sfx(140,.3,'sawtooth',60,.2);
+  if(st.hp<=0){st.hp=100;st.mana=100;const lost=st.seeds;st.seeds=0;P.copy(spireP).add(new T.Vector3(0,60,60));orbs.forEach(o=>S.remove(o.m));orbs=[];
+    say(lost?`You fell. ${lost} seeds scattered.`:'You fell, and rose again at the spire.');if(lost){for(let i=0;i<lost;i++){const [x,z]=landPoint(120);addSeed(x,z)}}}}
+
+/* ---------- input ---------- */
+const keys={};let mx=0,my=0,locked=false,mouseIn=false,stickX=0,stickY=0,touchBoost=false;
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();if(st.run)fire()}if(e.code==='KeyF'&&st.run)gust();if(e.code==='KeyP'&&!st.over)pause(st.run)});
+addEventListener('keyup',e=>keys[e.code]=0);
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===cv);
+cv.addEventListener('mousemove',e=>{mouseIn=true;mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1;
+  if(locked&&st.run){st.yaw-=e.movementX*.0024;st.pitch=Math.max(-.75,Math.min(.75,st.pitch-e.movementY*.002))}});
+cv.addEventListener('mouseleave',()=>mouseIn=false);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('mousedown',e=>{if(!st.run)return;if(!locked&&!isTouch)lock();if(e.button===0)fire();if(e.button===2)gust()});
+function lock(){try{const r=cv.requestPointerLock();r&&r.catch&&r.catch(()=>{})}catch(_){}}
+/* touch stick */
+{const s=$('stick'),n=$('nub');let id=null;
+ const mv=t=>{const r=s.getBoundingClientRect(),dx=(t.clientX-r.left-r.width/2)/(r.width/2),dy=(t.clientY-r.top-r.height/2)/(r.height/2),l=Math.max(1,Math.hypot(dx,dy));
+   stickX=dx/l;stickY=dy/l;n.style.transform=`translate(${stickX*38}px,${stickY*38}px)`};
+ s.addEventListener('touchstart',e=>{e.preventDefault();id=e.changedTouches[0].identifier;mv(e.changedTouches[0])},{passive:false});
+ s.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===id)mv(t)},{passive:false});
+ s.addEventListener('touchend',()=>{id=null;stickX=stickY=0;n.style.transform=''});
+ $('tBolt').addEventListener('touchstart',e=>{e.preventDefault();fire()},{passive:false});
+ $('tGust').addEventListener('touchstart',e=>{e.preventDefault();gust()},{passive:false});
+ $('tBoost').addEventListener('touchstart',e=>{e.preventDefault();touchBoost=true},{passive:false});
+ $('tBoost').addEventListener('touchend',()=>touchBoost=false)}
+
+/* ---------- actions ---------- */
+const fwd=new T.Vector3(),tmp=new T.Vector3();
+function fire(){if(st.mana<5||!st.run)return;st.mana-=5;cam.getWorldDirection(tmp);
+  const m=new T.Mesh(gBolt,mBolt);m.position.copy(P).addScaledVector(tmp,6).y+=1.5;S.add(m);
+  bolts.push({m,v:tmp.clone().multiplyScalar(260).add(vel),life:2.2});sfx(820,.18,'triangle',300,.12)}
+function gust(){if(st.mana<35||!st.run)return;st.mana-=35;ring(P,0x8ffff0,90);sfx(200,.6,'sine',900,.18);
+  foes.forEach(f=>{if(f.g.position.distanceTo(P)<90)damage(f,2)});
+  orbs=orbs.filter(o=>{if(o.m.position.distanceTo(P)<90){S.remove(o.m);return false}return true});
+  seeds.forEach(s=>{if(s.m.position.distanceTo(P)<170)s.pull=true})}
+function damage(f,n){f.hp-=n;burst(f.g.position,'v',6,15);if(f.hp>0){sfx(500,.1,'square',250,.06);return}
+  const p=f.g.position.clone();if(f.k==='t')p.y+=12;burst(p,'v',26,40);burst(p,'e',12,30);sfx(120,.6,'sawtooth',40,.2);
+  S.remove(f.g);foes.splice(foes.indexOf(f),1);const n2=f.k==='t'?4:2;
+  for(let i=0;i<n2;i++)addSeed(p.x+(Math.random()-.5)*14,p.z+(Math.random()-.5)*14,p.y);
+  say(f.k==='t'?'Watch-eye shattered':'Wraith unravelled')}
+function collect(s){S.remove(s.m);seeds.splice(seeds.indexOf(s),1);st.seeds++;st.mana=Math.min(100,st.mana+12);
+  sfx(660+st.seeds*40,.25,'sine',1400,.1);burst(s.m.position,'l',8,15);
+  if(st.seeds>=PER){st.seeds=0;st.tier++;buildSpire();ring(spireTop(),0x8ffff0,160);sfx(330,1.2,'triangle',990,.2);
+    if(st.tier>=TIERS){win();return}say(`Spire raised to tier ${st.tier}`);for(let i=0;i<st.tier+1;i++)wraith();
+    if(seeds.length<PER+4)for(let i=0;i<14;i++){const [x,z]=landPoint(80);addSeed(x,z)}}}
+function win(){st.run=false;st.over=true;try{document.exitPointerLock()}catch(_){};$('endT').textContent='The spire stands';
+  $('endP').textContent='All five tiers glow across the dusk isles. The wraiths drift away.';$('end').classList.remove('hide')}
+
+/* ---------- update ---------- */
+const clock=new T.Clock();let t=0,turn=0,spawnT=8;
+const up=new T.Vector3(0,1,0);
+function step(dt){
+  t+=dt;
+  /* steering */
+  if(isTouch){st.yaw-=stickX*1.7*dt;st.pitch+=(-stickY*.7-st.pitch)*2*dt}
+  else if(!locked&&mouseIn){st.yaw-=mx*1.8*dt;st.pitch+=(-my*.75-st.pitch)*2.2*dt}
+  if(locked)st.pitch*=1-Math.min(1,dt*.9);
+  const py=st.yaw;
+  if(keys.KeyW)st.speed=Math.min(95,st.speed+40*dt);if(keys.KeyS)st.speed=Math.max(8,st.speed-40*dt);
+  const boost=(keys.ShiftLeft||keys.ShiftRight||touchBoost)&&st.mana>1;if(boost)st.mana-=14*dt;
+  const sp=st.speed*(boost?2.2:1);
+  fwd.set(-Math.sin(st.yaw)*Math.cos(st.pitch),Math.sin(st.pitch),-Math.cos(st.yaw)*Math.cos(st.pitch));
+  const side=new T.Vector3(Math.cos(st.yaw),0,-Math.sin(st.yaw));
+  const strafe=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+  const nv=fwd.clone().multiplyScalar(sp).addScaledVector(side,strafe*35);vel.lerp(nv,Math.min(1,dt*4));
+  P.addScaledVector(vel,dt);
+  const gy=GY(P.x,P.z)+5;if(P.y<gy){P.y=gy;if(st.pitch<0)st.pitch*=.9}if(P.y>340)P.y=340;
+  const r=Math.hypot(P.x,P.z);if(r>HALF*.95){P.x*=HALF*.95/r;P.z*=HALF*.95/r;say('The mists turn you back')}
+  st.mana=Math.min(100,st.mana+4*dt);
+  if(P.distanceTo(spireP)<90){st.hp=Math.min(100,st.hp+18*dt);st.mana=Math.min(100,st.mana+14*dt)}
+
+  /* rug visuals */
+  turn+=((st.yaw-py)/dt*0+(isTouch?-stickX:locked?0:-mx)*.6-turn)*Math.min(1,dt*4);
+  player.position.copy(P);player.rotation.set(st.pitch*.6,st.yaw,turn*.5+(keys.KeyD?-.2:0)+(keys.KeyA?.2:0),'YXZ');
+  {const a=rugG.attributes.position;for(let i=0;i<a.count;i++){const z=rugBase[i*3+2],x=rugBase[i*3];a.array[i*3+1]=Math.sin(z*.7+t*(6+sp*.05))*.3*(z+5)/10+Math.sin(x*.8+t*3)*.08}a.needsUpdate=true}
+
+  /* camera */
+  const want=P.clone().addScaledVector(fwd,-20).add(new T.Vector3(0,7,0));want.y=Math.max(want.y,GY(want.x,want.z)+3);
+  cam.position.lerp(want,Math.min(1,dt*6));cam.lookAt(P.clone().addScaledVector(fwd,30).add(new T.Vector3(0,2,0)));
+  sky.position.copy(cam.position);sun.position.copy(cam.position).addScaledVector(sunDir,2200);sun.lookAt(cam.position);
+
+  /* seeds */
+  for(const s of [...seeds]){s.ph+=dt*2;s.m.rotation.y+=dt*1.5;s.m.rotation.x+=dt;const d=s.m.position.distanceTo(P);
+    if(s.pull||d<45){tmp.copy(P).sub(s.m.position).normalize();s.m.position.addScaledVector(tmp,Math.min(d,(s.pull?120:60)*dt))}
+    else{const gy=GY(s.m.position.x,s.m.position.z)+4+Math.sin(s.ph)*1.2;s.m.position.y+=(gy-s.m.position.y)*Math.min(1,dt*2)}
+    if(d<6)collect(s)}
+  if(st.over)return;
+
+  /* foes */
+  spawnT-=dt;if(spawnT<=0){spawnT=9;if(foes.filter(f=>f.k==='w').length<3+st.tier*2)wraith()}
+  for(const f of foes){const p=f.g.position,d=p.distanceTo(P);f.cd-=dt;
+    if(f.k==='w'){f.g.rotation.y+=dt*1.4;f.body.rotation.x+=dt*2;
+      let tgt;if(d<520){tgt=P.clone().add(new T.Vector3(Math.cos(t*.7+f.cd)*50,15,Math.sin(t*.7+f.cd)*50))}
+      else{if(p.distanceTo(f.wt)<30||Math.random()<.002){const [x,z]=landPoint(200);f.wt.set(x,0,z)}tgt=f.wt.clone();tgt.y=GY(tgt.x,tgt.z)+40}
+      tmp.copy(tgt).sub(p);const L=tmp.length();if(L>1)p.addScaledVector(tmp,Math.min(L,(d<520?45:30)*dt)/L);
+      p.y=Math.max(p.y,GY(p.x,p.z)+15);
+      if(d<320&&f.cd<=0){f.cd=2.2+Math.random()*1.5;shoot(p,110)}}
+    else{f.eye.rotation.y+=dt*(d<380?3:.5);if(d<380&&f.cd<=0){f.cd=2.4;shoot(p.clone().add(new T.Vector3(0,12,0)),130)}}}
+
+  /* bolts */
+  for(const b of [...bolts]){b.life-=dt;b.m.position.addScaledVector(b.v,dt);const p=b.m.position;let hit=b.life<=0;
+    if(p.y<H(p.x,p.z)||p.y<0){burst(p,'e',8,20);hit=true}
+    for(const f of foes){const c=f.k==='t'?f.g.position.clone().add(new T.Vector3(0,9,0)):f.g.position;if(c.distanceTo(p)<(f.k==='t'?8:8.5)){damage(f,1);hit=true;break}}
+    if(hit){S.remove(b.m);bolts.splice(bolts.indexOf(b),1)}}
+  /* orbs */
+  for(const o of [...orbs]){o.life-=dt;o.m.position.addScaledVector(o.v,dt);const p=o.m.position;let hit=o.life<=0;
+    if(p.distanceTo(P)<5){hurt(12);burst(p,'v',10,20);hit=true}else if(p.y<H(p.x,p.z)){burst(p,'v',6,15);hit=true}
+    if(hit){S.remove(o.m);orbs.splice(orbs.indexOf(o),1)}}
+  /* bits + rings */
+  for(const b of [...bits]){b.life-=dt;b.v.y-=40*dt;b.m.position.addScaledVector(b.v,dt);b.m.scale.multiplyScalar(1-dt*2);b.m.rotation.x+=dt*5;
+    if(b.life<=0){S.remove(b.m);bits.splice(bits.indexOf(b),1)}}
+  for(const r of [...rings]){r.t+=dt;const k=r.t/.6;r.m.scale.setScalar(1+k*r.max);r.m.material.opacity=.8*(1-k);if(k>=1){S.remove(r.m);rings.splice(rings.indexOf(r),1)}}
+  crystal.rotation.y+=dt;crystal.position.y+=Math.sin(t*2)*.02;
+  water.material.opacity=.8+Math.sin(t*.8)*.03;
+  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
+}
+function shoot(from,speed){const lead=P.clone().addScaledVector(vel,from.distanceTo(P)/speed*.6);
+  const v=lead.sub(from).normalize().multiplyScalar(speed);const m=new T.Mesh(gOrb,mOrb);m.position.copy(from);S.add(m);orbs.push({m,v,life:4});sfx(300,.25,'square',150,.04)}
+
+/* ---------- HUD + minimap ---------- */
+const mc=$('map').getContext('2d'),MAP=150;
+const mapImg=(()=>{const c=document.createElement('canvas');c.width=c.height=MAP;const g=c.getContext('2d'),im=g.createImageData(MAP,MAP);
+  for(let y=0;y<MAP;y++)for(let x=0;x<MAP;x++){const wx=(x/MAP-.5)*SIZE,wz=(y/MAP-.5)*SIZE,h=H(wx,wz),i=(y*MAP+x)*4;
+    const c3=h<0?[42,120,140]:h<4?[230,200,150]:h<40?[122,160,90]:h<85?[160,140,90]:[140,115,100];im.data.set([...c3,255],i)}
+  g.putImageData(im,0,0);return c})();
+function dot(p,col,r){const x=(p.x/SIZE+.5)*MAP,y=(p.z/SIZE+.5)*MAP;mc.fillStyle=col;mc.beginPath();mc.arc(x,y,r,0,7);mc.fill()}
+function drawHud(){
+  $('hpb').style.width=Math.max(0,st.hp)+'%';$('mpb').style.width=Math.max(0,st.mana)+'%';
+  $('tier').textContent=`Spire tier ${st.tier} of ${TIERS}`;$('seedl').textContent=`Lumen seeds ${st.seeds} / ${PER}`;
+  mc.save();mc.clearRect(0,0,MAP,MAP);mc.beginPath();mc.arc(MAP/2,MAP/2,MAP/2,0,7);mc.clip();mc.drawImage(mapImg,0,0);mc.fillStyle='#2a1d3f33';mc.fillRect(0,0,MAP,MAP);
+  seeds.forEach(s=>dot(s.m.position,'#8ffff0',1.6));foes.forEach(f=>dot(f.g.position,f.k==='t'?'#ff4f6a':'#d86bff',2.6));
+  dot(spireP,'#fff4e8',4);
+  const x=(P.x/SIZE+.5)*MAP,y=(P.z/SIZE+.5)*MAP;mc.translate(x,y);mc.rotate(-st.yaw);mc.fillStyle='#ff8a4c';mc.beginPath();mc.moveTo(0,-7);mc.lineTo(5,5);mc.lineTo(-5,5);mc.fill();
+  mc.restore()}
+
+/* ---------- loop + flow ---------- */
+let hudT=0;
+function loop(){requestAnimationFrame(loop);const dt=Math.min(.05,clock.getDelta());
+  if(st.run)step(dt);else{t+=dt;cam.position.set(spireP.x+Math.cos(t*.08)*160,spireP.y+70,spireP.z+Math.sin(t*.08)*160);cam.lookAt(spireP.x,spireP.y+20,spireP.z);
+    sky.position.copy(cam.position);sun.position.copy(cam.position).addScaledVector(sunDir,2200);sun.lookAt(cam.position);player.position.copy(spireP).add(new T.Vector3(0,45,0))}
+  hudT-=dt;if(hudT<=0){hudT=.1;drawHud()}
+  R.render(S,cam)}
+function pause(p){st.run=!p;$('start').classList.toggle('hide',!p);if(p){try{document.exitPointerLock()}catch(_){};$('go').textContent='Resume'}}
+function begin(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(_){}
+  $('start').classList.add('hide');$('end').classList.add('hide');st.run=true;clock.getDelta();
+  if(isTouch)$('touch').classList.remove('hide');else lock();if(!msgT)say('Gather the lumen seeds')}
+$('go').addEventListener('click',begin);
+$('again').addEventListener('click',()=>{reset({});begin()});
+
+window.claude?.hot?.snapshot?.(()=>({tier:st.tier,seeds:st.seeds,hp:Math.round(st.hp),mana:Math.round(st.mana)}));
+const boot=d=>{reset(d||{});loop()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
