@@ -7,7 +7,7 @@ An original browser game in the flying-carpet genre, with a cinematic look: phys
 ## How it plays
 
 - **Claim seeds.** Fly through a glowing lumen seed to claim it. A moth leaves your spire, picks it up and carries it home. Every 10 seeds delivered raises your spire one tier.
-- **Rival weavers.** Saffra, Corvin and Ilka have spires of their own. They race you for seeds, shoot at you, raid your spire and cast swarms once they're strong. Knock them out of the sky and they return to their spire after a while.
+- **Rival weavers.** From isle 2 on, Saffra, Corvin and Ilka have spires of their own. They race you for seeds, shoot at you and raid your spire. They start gentle and get sharper on each isle, and only cast swarms from isle 4. Knock them out of the sky and they return to their spire after a while.
 - **Steal.** Shoot down a rival's moth and the seed it carries drops free. Fly through a seed a rival has claimed and it becomes yours.
 - **Sieges.** Every spire has health. Damage costs it tiers and spills seeds. A tier-0 spire can fall for good, which knocks a rival out, or loses you the isle if it's yours.
 - **Spell scrolls.** Each tier you gain unlocks the next spell, and unlocks carry across isles.
@@ -30,7 +30,7 @@ An original browser game in the flying-carpet genre, with a cinematic look: phys
 
 | Isle | Goal | Rivals |
 | --- | --- | --- |
-| 1. Ember Shallows | Reach tier 3 | 1 |
+| 1. Ember Shallows | Reach tier 3 (no rivals, learn the game) | 0 |
 | 2. Greenwake | Reach tier 4 before any rival | 2 |
 | 3. Duskfen | Topple both rival spires | 2 |
 | 4. Cinder Steppe | Slay the Ashen Wraith | 1 |

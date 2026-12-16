@@ -141,7 +141,7 @@ const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 
 /* ---------- isles ---------- */
 const ISLES=[
- {name:'Ember Shallows',blurb:'Raise your spire to tier 3.',goal:{t:'tier',n:3},rivals:1,seed:50,hs:1,
+ {name:'Ember Shallows',blurb:'Learn the skies: raise your spire to tier 3.',goal:{t:'tier',n:3},rivals:0,seed:50,hs:1,
   sky:{zen:[.10,.14,.32],mid:[.55,.42,.55],hor:[1.5,.72,.46],gnd:[.32,.22,.22],sun:[1,.75,.5]},fog:0xc98a74,fd:.00045,sun:[86.5,215],sunC:0xffa877,sunI:4.2,water:0x0c3d4a,ex:.62,
   pal:{sand:0xe0c48e,lush:0x3f6e2c,grass:0x5f8a3a,dry:0xa59158,rock:0x7d6a5e,snow:0xf4efe8,leaf:0x4d7a2e},foes:'wt'},
  {name:'Greenwake',blurb:'Reach tier 4 before either rival does.',goal:{t:'tier',n:4},rivals:2,seed:120,hs:1.1,
@@ -541,27 +541,28 @@ function makeRival(o){const r={o,g:rivalRigs[o.id],p:V3(),vel:V3(),hp:100,cd:1,a
 function killRival(r,src){r.alive=false;r.g.visible=false;burst(r.p,'e',30,40);sfx(150,.7,'sawtooth',50,.2);
   for(let i=0;i<3;i++)addSeed(r.p.x+rnd(-15,15),r.p.z+rnd(-15,15),r.p.y);r.respawn=12;if(src===0)say(`${r.o.name} was knocked from the sky`)}
 function nearestSeed(p,id){let b=null,bd=1e9;for(const s of seeds){if(s.carried||s.own===id)continue;const d=s.m.position.distanceTo(p)*(s.own>=0?1.4:1);if(d<bd){bd=d;b=s}}return b}
-function updRivals(dt){for(const r of rivals){const o=r.o;
+const RD=[0,.5,.65,.78,.9,1];
+function updRivals(dt){const d=RD[isleI]||1;for(const r of rivals){const o=r.o;
   if(!r.alive){if(o.alive&&(r.respawn-=dt)<=0){r.alive=true;r.hp=100;r.p.copy(o.sp).add(V3(0,60,0));r.g.visible=true}continue}
-  r.think-=dt;if(r.think<=0){r.think=.5+rnd(.6);const en=[PL,...rivals.filter(x=>x!==r&&x.alive)].filter(e=>!e.dead&&e.p.distanceTo(r.p)<240);
+  r.think-=dt;if(r.think<=0){r.think=.5+rnd(.6);const en=[PL,...rivals.filter(x=>x!==r&&x.alive)].filter(e=>!e.dead&&e.p.distanceTo(r.p)<150+90*d);
     const fn=nearest(foes,o.sp,160);
     if(r.hp<35)r.mode='home';
-    else if(en.length&&Math.random()<.8){r.mode='fight';r.tgt=nearest(en,r.p)}
+    else if(en.length&&Math.random()<.4+.4*d){r.mode='fight';r.tgt=nearest(en,r.p)}
     else if(fn){r.mode='defend';r.tgt=fn}
     else if(r.mode==='raid'&&r.raidT>0&&r.tgt.alive){}
-    else if(o.tier>=1&&Math.random()<.05){const ts=owners.filter(x=>x!==o&&x.alive);if(ts.length){r.mode='raid';r.tgt=ts[Math.floor(rnd(ts.length))];r.raidT=18}}
+    else if(o.tier>=1&&Math.random()<.05*d){const ts=owners.filter(x=>x!==o&&x.alive);if(ts.length){r.mode='raid';r.tgt=ts[Math.floor(rnd(ts.length))];r.raidT=18}}
     else{r.mode='gather';r.tgt=nearestSeed(r.p,o.id)}}
-  let goal,aim=null,spd=60;
+  let goal,aim=null,spd=48+12*d;
   if(r.mode==='home'){goal=o.sp.clone().add(V3(0,40,0));if(r.p.distanceTo(goal)<60){r.hp+=20*dt;if(r.hp>90)r.think=0}}
-  else if((r.mode==='fight'||r.mode==='defend')&&r.tgt&&!r.tgt.dead&&(r.tgt.alive!==false)){goal=r.tgt.p.clone().add(V3(Math.cos(t*.8+o.id*2)*60,18,Math.sin(t*.8+o.id*2)*60));aim=r.tgt;spd=72}
+  else if((r.mode==='fight'||r.mode==='defend')&&r.tgt&&!r.tgt.dead&&(r.tgt.alive!==false)){goal=r.tgt.p.clone().add(V3(Math.cos(t*.8+o.id*2)*60,18,Math.sin(t*.8+o.id*2)*60));aim=r.tgt;spd=56+16*d}
   else if(r.mode==='raid'&&r.tgt&&r.tgt.alive){r.raidT-=dt;const top=spireTop(r.tgt);goal=top.clone().add(V3(Math.cos(t*.4+o.id)*90,25,Math.sin(t*.4+o.id)*90));aim=r.tgt}
   else if(r.mode==='gather'&&r.tgt&&!r.tgt.carried&&r.tgt.own!==o.id&&seeds.includes(r.tgt)){goal=r.tgt.m.position;if(goal.distanceTo(r.p)<10){claim(r.tgt,o.id);r.think=0}}
   else{goal=o.sp.clone().add(V3(Math.cos(t*.3)*150,50,Math.sin(t*.3)*150));r.think=Math.min(r.think,.2)}
   r.vel.lerp(tmp.copy(goal).sub(r.p).normalize().multiplyScalar(spd),Math.min(1,dt*2.5));r.p.addScaledVector(r.vel,dt);r.p.y=Math.max(r.p.y,GY(r.p.x,r.p.z)+8);
   r.cd-=dt;r.swarmCd-=dt;
-  if(aim&&r.cd<=0&&aim.p.distanceTo(r.p)<280){r.cd=.8+rnd(.5);const lead=aim.p.clone();if(aim===PL)lead.addScaledVector(vel,aim.p.distanceTo(r.p)/220*.5);
-    const v=lead.sub(r.p).normalize();v.x+=rnd(-.04,.04);v.y+=rnd(-.04,.04);shoot(r.p.clone(),v.normalize().multiplyScalar(220),o.id,7);sfx(700,.1,'triangle',400,.03)}
-  if(aim===PL&&o.tier>=2&&r.swarmCd<=0){r.swarmCd=14;for(let i=0;i<3;i++)shoot(r.p.clone(),V3(rnd(-1,1),1,rnd(-1,1)).normalize().multiplyScalar(80),o.id,8,'home',PL)}
+  if(aim&&r.cd<=0&&aim.p.distanceTo(r.p)<280){r.cd=(.8+rnd(.5))*(2.2-1.2*d);const lead=aim.p.clone();if(aim===PL)lead.addScaledVector(vel,aim.p.distanceTo(r.p)/220*.5);
+    const v=lead.sub(r.p).normalize();const sp2=.04+.1*(1-d);v.x+=rnd(-sp2,sp2);v.y+=rnd(-sp2,sp2);shoot(r.p.clone(),v.normalize().multiplyScalar(220),o.id,Math.round(4+3*d));sfx(700,.1,'triangle',400,.03)}
+  if(aim===PL&&o.tier>=2&&isleI>=3&&r.swarmCd<=0){r.swarmCd=14;for(let i=0;i<3;i++)shoot(r.p.clone(),V3(rnd(-1,1),1,rnd(-1,1)).normalize().multiplyScalar(80),o.id,8,'home',PL)}
   const yaw=Math.atan2(-r.vel.x,-r.vel.z);r.g.position.copy(r.p);r.g.rotation.set(0,yaw,0,'YXZ')}
   waveRug(rugGR,t,60)}
 
@@ -765,7 +766,7 @@ function loop(){requestAnimationFrame(loop);const raw=clock.getDelta(),dt=Math.m
 function pause(p){st.run=!p;$('start').classList.toggle('hide',!p);if(p){try{document.exitPointerLock()}catch(_){}buildIsles()}}
 function begin(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(_){}
   $('start').classList.add('hide');$('end').classList.add('hide');clock.getDelta();
-  if(isTouch)$('touch').classList.remove('hide');else lock();running=true;st.run=true;say(`${ISL.name}: ${ISL.blurb}`)}
+  if(isTouch)$('touch').classList.remove('hide');else lock();running=true;st.run=true;say(isleI===1?'Rival weavers have arrived! Shoot their moths to steal seeds.':`${ISL.name}: ${ISL.blurb}`)}
 $('go').addEventListener('click',()=>{if(!(running&&selIsle===isleI&&!st.over))startIsle(selIsle);begin()});
 $('again').addEventListener('click',()=>{selIsle=+$('again').dataset.i;startIsle(selIsle);begin()});
 $('menu').addEventListener('click',()=>{$('end').classList.add('hide');running=false;buildIsles();$('start').classList.remove('hide')});
