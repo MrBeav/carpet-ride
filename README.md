@@ -1,6 +1,6 @@
 # Emberloom
 
-An original browser game in the flying-carpet genre. Ride a woven rug over low-poly sunset islands, burn down crystal wraiths and hilltop watch-eyes, and gather lumen seeds to raise your spire through five tiers.
+An original browser game in the flying-carpet genre, with a cinematic look: physically based materials, a custom sunset sky with image-based lighting, reflective water, soft shadows, bloom, filmic tone mapping, lens flare and color grading. Ride a woven rug over low-poly sunset islands, burn down crystal wraiths and hilltop watch-eyes, and gather lumen seeds to raise your spire through five tiers.
 
 **Play:** https://castone1990-hue.github.io/carpet-ride/
 
@@ -22,7 +22,7 @@ Fly back to your spire to heal and refill mana. Each 10 seeds raises the spire o
 
 ## Running locally
 
-It's a single `index.html` with Three.js from a CDN. Open it in a browser, or serve the folder:
+It's a single `index.html` with Three.js 0.147 (and its post-processing and water add-ons) loaded from jsDelivr. Open it in a browser, or serve the folder:
 
 ```sh
 python3 -m http.server 8000
