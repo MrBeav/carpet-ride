@@ -2,7 +2,7 @@
 
 An original browser game in the flying-carpet genre, with a cinematic look: physically based materials, a custom sky with image-based lighting, reflective water, soft shadows, bloom, filmic tone mapping, lens flare and colour grading.
 
-**Play:** https://castone1990-hue.github.io/carpet-ride/
+**Play:** https://mrbeav.github.io/carpet-ride/ 
 
 ## How it plays
 
