@@ -15,6 +15,18 @@ An original browser game in the flying-carpet genre, with a cinematic look: phys
 | A / D | slide sideways |
 | Shift | boost (uses mana) |
 | P | pause |
+| G | cycle graphics quality |
+
+## Graphics quality
+
+Pick **Low, Medium, High or Ultra** on the start or pause screen, or press **G** in flight. Your choice is remembered in this browser. Phones and tablets start on Low, computers on High. An FPS readout sits under the minimap, and the game suggests lowering quality if it stays under 28 fps.
+
+| Preset | Resolution | Shadows | Water | Plants | Bloom and flare |
+| --- | --- | --- | --- | --- | --- |
+| Low | 0.75x | off | simple, no reflections | 35% | off |
+| Medium | up to 1x | 1024 | reflections at 256 | 65% | on |
+| High | up to 1.5x | 2048 | reflections at 512 | 100% | on |
+| Ultra | 1.5x to 2x | 4096 | reflections at 1024 | 100% | on |
 
 On phones and tablets an on-screen stick and buttons appear.
 
